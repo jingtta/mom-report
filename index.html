@@ -1,0 +1,1346 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한달보고서 작성 도구</title>
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2e3a54">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="한달보고서">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css');
+
+  :root{
+    --navy:#2e3a54;
+    --navy-deep:#222c41;
+    --gold:#e7a93a;
+    --gold-deep:#d9962a;
+    --sage:#4f7468;
+    --sage-deep:#3e5c52;
+    --red:#c8473f;
+    --ink:#26282d;
+    --line:#d7d3ca;
+    --paper:#ffffff;
+    --bg:#efece4;
+  }
+  *{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.45;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    position:sticky; top:0; z-index:20;
+    background:rgba(255,255,255,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:10px 14px;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  }
+  .toolbar .group{display:flex; gap:6px; align-items:center;}
+  .toolbar .spacer{flex:1 1 auto;}
+  select,.btn,input[type=text]{
+    font-family:inherit; font-size:14px;
+    border:1px solid var(--line); border-radius:9px;
+    background:#fff; color:var(--ink);
+    padding:8px 11px; cursor:pointer;
+  }
+  select{padding-right:8px;}
+  .btn{transition:all .15s; white-space:nowrap;}
+  .btn:hover{border-color:#b9b3a6;}
+  .btn.primary{background:var(--navy); color:#fff; border-color:var(--navy);}
+  .btn.primary:hover{background:var(--navy-deep);}
+  .btn.gold{background:var(--gold); border-color:var(--gold-deep); color:#3a2c08; font-weight:600;}
+  .btn.gold:hover{background:var(--gold-deep);}
+  .btn.ghost{background:transparent;}
+  .hint{
+    max-width:1180px; margin:8px auto 0; padding:0 14px;
+    font-size:12.5px; color:#8a8478;
+  }
+
+  /* ---------- Paper ---------- */
+  .stage{padding:18px 14px 60px; display:flex; justify-content:center;}
+  .paper{
+    width:100%; max-width:794px;
+    background:var(--paper);
+    box-shadow:0 8px 30px rgba(40,40,40,.12);
+    padding:26px 30px 34px;
+    border-radius:2px;
+  }
+
+  /* Header */
+  .doc-head{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    gap:14px; padding-bottom:10px;
+    border-bottom:3px solid var(--navy);
+  }
+  .doc-title{font-size:25px; font-weight:800; letter-spacing:-.5px; color:#1c2333;}
+  .doc-title small{font-weight:700; color:#1c2333;}
+  .brand{
+    text-align:right; font-size:13px; color:#8a8478; font-weight:500;
+    border:none; outline:none; background:transparent;
+    min-width:120px; padding:2px 4px;
+  }
+  .brand:focus{background:#faf7ef; border-radius:6px;}
+
+  /* Body layout */
+  .doc-body{ margin-top:16px; }
+  .cols{ display:grid; grid-template-columns:1fr; gap:18px; }
+  @media(min-width:760px){ .cols{ grid-template-columns:1.04fr 1fr; } }
+
+  /* Vertical tracker table */
+  table.cal{ width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+  table.cal th, table.cal td{ border:1px solid #c9c7c1; text-align:center; padding:3px 2px; }
+  table.cal thead th{
+    background:var(--navy); color:#fff; font-weight:600;
+    padding:6px 2px; font-size:11.5px; vertical-align:middle;
+  }
+  .th-cat{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  td.wk{ background:#f6f5f1; font-weight:700; color:#4a5168; font-size:11px; }
+  td.dow{ font-weight:600; }
+  td.dow.weekend{ color:var(--red); }
+  td.date{ color:#555; font-size:11.5px; }
+  .cell-check{ padding:2px; cursor:pointer; }
+  .cell-check:hover{ background:#fafafa; }
+  .box{
+    display:inline-block; width:16px; height:16px;
+    border:1.6px solid #6c6c6c; border-radius:3px; background:#fff;
+    cursor:pointer; vertical-align:middle; transition:all .12s;
+  }
+  .box:hover{border-color:var(--navy);}
+  .box.on{background:#2b2b2b; border-color:#2b2b2b;}
+  .cell-check[data-c="book"] .box.on{background:#2f6fed; border-color:#2f6fed;}
+  .cell-check[data-c="video"] .box.on{background:#8b5cf6; border-color:#8b5cf6;}
+  .cell-check[data-c="talk"] .box.on{background:#f28c28; border-color:#f28c28;}
+  .check-wrap{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; min-height:42px;
+  }
+  .photo-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:2px;
+    min-width:30px; min-height:19px; padding:1px 5px;
+    border:1px solid #d7d3ca; border-radius:999px; background:#fff;
+    color:#6f6a60; font-size:10.5px; line-height:1; cursor:pointer;
+  }
+  .photo-btn:hover{ border-color:var(--navy); color:var(--navy); background:#f6f7fb; }
+  .photo-btn.has-media{ border-color:var(--gold-deep); color:#8b5d0c; background:#fff8e9; font-weight:700; }
+  .photo-count{ font-size:10px; font-weight:800; }
+  .all-btn{
+    font-size:10px; line-height:1; padding:2px 6px; border-radius:20px;
+    border:1px solid rgba(255,255,255,.55); background:transparent; color:#fff;
+    cursor:pointer;
+  }
+  .all-btn.active{background:var(--gold); border-color:var(--gold); color:#3a2c08; font-weight:700;}
+
+  /* Summary chart */
+  .summary{ display:flex; gap:12px; margin-bottom:14px; }
+  .stat{
+    flex:1; border:1px solid #e3ded3; border-radius:11px;
+    padding:10px 14px; background:#fbfaf6;
+  }
+  .stat-top{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .stat-name{ font-weight:700; font-size:13px; color:#2b3346; }
+  .stat-name::before{
+    content:""; display:inline-block; width:9px; height:9px; border-radius:3px;
+    background:var(--c); margin-right:6px; vertical-align:middle;
+  }
+  .stat-count{ font-size:11.5px; color:#8a8478; white-space:nowrap; }
+  .stat-count b{ font-size:17px; color:var(--c); font-weight:800; }
+  .bar{ height:8px; background:#ece8de; border-radius:99px; margin:9px 0 5px; overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--c); border-radius:99px; transition:width .35s ease; }
+  .stat-pct{ font-size:11px; color:#9a9485; text-align:right; font-weight:600; }
+
+  /* Notes */
+  .note-block{display:block;}
+  .note-sec{display:flex; flex-direction:column; margin-bottom:12px;}
+  .note-head{
+    background:var(--sage); color:#fff; font-weight:700; font-size:12.5px;
+    padding:6px 10px; border:1px solid var(--sage-deep);
+    border-left:4px solid var(--sage-deep);
+  }
+  .note-area{
+    width:100%; border:1px solid #c9c7c1; border-top:none;
+    padding:9px 11px; font-family:inherit; font-size:12px; line-height:1.6;
+    color:var(--ink); resize:none; outline:none; overflow:hidden;
+    min-height:96px;
+  }
+  .note-area:focus{background:#f4f8f6;}
+  .note-area::placeholder{color:#bdb8ac;}
+  .note-print{display:none;}
+
+
+
+  /* Date-based media uploads */
+  .media-sec{
+    border:1px solid #e3ded3; border-top:none;
+    padding:8px 9px 10px; background:#fbfaf6;
+  }
+  .media-help{ font-size:11px; color:#9a9485; margin-bottom:8px; }
+  .media-gallery{ display:block; }
+  .screen-photo-grid{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:7px;
+    max-height:390px;
+    overflow-y:auto;
+    padding:1px 2px 2px 1px;
+  }
+  .screen-photo-card{
+    position:relative; overflow:hidden; border:1px solid #d8d2c5; border-radius:8px;
+    background:#fff; aspect-ratio:1/1;
+  }
+  .screen-photo-card img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .screen-photo-caption{
+    position:absolute; left:5px; top:5px;
+    display:flex; align-items:center; gap:4px;
+    max-width:calc(100% - 34px);
+    padding:2px 5px; border-radius:99px;
+    background:rgba(255,255,255,.88); color:#2b3346;
+    font-size:10px; font-weight:800; line-height:1.2;
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .screen-photo-caption span{ color:#8a8478; font-weight:700; }
+  .date-media-group{ margin:0 0 9px; }
+  .date-media-title{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin:0 0 5px; font-size:11.5px; font-weight:800; color:#4a5168;
+  }
+  .date-media-title span{ color:#9a9485; font-weight:700; }
+  .date-media-items{ display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; }
+  .media-card{
+    position:relative; overflow:hidden; border:1px solid #d8d2c5; border-radius:8px;
+    background:#fff; aspect-ratio:1/1;
+  }
+  .media-card img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .media-del{
+    position:absolute; top:5px; right:5px; width:22px; height:22px;
+    border:none; border-radius:99px; background:rgba(34,44,65,.86); color:#fff;
+    font-size:14px; line-height:22px; cursor:pointer; padding:0;
+  }
+  .media-empty{
+    border:1px dashed #d4cdbf; border-radius:8px;
+    padding:11px 8px; text-align:center; color:#aaa295; font-size:11.5px; background:#fff;
+  }
+
+  /* Print-only separated media pages */
+  .print-media-page{ display:none; }
+
+  /* Toast */
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--navy); color:#fff; padding:11px 18px; border-radius:10px;
+    font-size:14px; opacity:0; pointer-events:none; transition:all .25s; z-index:50;
+    box-shadow:0 6px 20px rgba(0,0,0,.2);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- Mobile ---------- */
+  @media(max-width:600px){
+    /* 툴바: 2줄 레이아웃 */
+    .toolbar{ gap:6px; padding:8px 10px; }
+    .toolbar .group:first-child{ width:100%; }
+    .toolbar .group:first-child select{ flex:1; }
+    .toolbar .group:nth-child(2){ width:100%; }
+    .toolbar .group:nth-child(2) select{ flex:1; width:100%; }
+    .toolbar .spacer{ display:none; }
+    .toolbar .group:last-child{ width:100%; justify-content:flex-end; gap:5px; }
+    .btn, select{ font-size:13px; padding:7px 9px; }
+    .hint{ font-size:11.5px; }
+
+    /* paper: 여백 줄임 */
+    .stage{ padding:10px 8px 40px; }
+    .paper{ padding:16px 12px 20px; }
+
+    /* 헤더: 제목 작게 */
+    .doc-title{ font-size:19px; }
+    .brand{ font-size:12px; min-width:80px; }
+
+    /* 요약 카드: 한 줄에 3개 → 컴팩트하게 */
+    .summary{ gap:6px; margin-bottom:10px; }
+    .stat{ padding:7px 8px; border-radius:8px; }
+    .stat-top{ flex-direction:column; gap:2px; align-items:flex-start; }
+    .stat-name{ font-size:11px; }
+    .stat-name::before{ width:7px; height:7px; margin-right:4px; }
+    .stat-count{ font-size:10px; }
+    .stat-count b{ font-size:14px; }
+    .bar{ height:6px; margin:5px 0 3px; }
+    .stat-pct{ font-size:10px; }
+
+    /* 표: 폰트/패딩 축소로 화면 내 수용 */
+    table.cal{ font-size:10px; }
+    table.cal th, table.cal td{ padding:3px 1px; }
+    table.cal thead th{ font-size:10px; padding:5px 1px; }
+    .th-cat{ gap:2px; }
+    .all-btn{ font-size:9px; padding:2px 4px; }
+    td.wk{ font-size:9px; }
+    td.date{ font-size:10px; }
+    .box{ width:18px; height:18px; border-radius:4px; }
+
+    /* 관찰 영역 */
+    .note-head{ font-size:11.5px; }
+    .note-area{ font-size:12px; min-height:70px; }
+    .check-wrap{ min-height:40px; gap:4px; }
+    .photo-btn{ min-width:34px; min-height:21px; font-size:11px; padding:2px 6px; }
+    .media-sec{ padding:7px 7px 9px; }
+    .screen-photo-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; max-height:330px; }
+    .screen-photo-caption{ left:4px; top:4px; font-size:9.5px; padding:2px 4px; }
+    .date-media-items{ grid-template-columns:repeat(3, 1fr); gap:5px; }
+    .media-help{ font-size:10.5px; }
+
+  }
+
+  /* 모바일 전용 전체선택 버튼 행 - 기본은 숨김 */
+  .mob-allbtns{ display:none; }
+
+  @media(max-width:600px){
+    /* 모바일 전용 전체선택 버튼 행 표시 */
+    .mob-allbtns{
+      display:flex; align-items:center; gap:7px;
+      margin-bottom:8px; flex-wrap:wrap;
+    }
+    .mob-alllabel{
+      font-size:11px; color:#8a8478; font-weight:600; white-space:nowrap;
+    }
+    .mob-all-btn{
+      font-family:inherit; font-size:12px; font-weight:600;
+      padding:5px 12px; border-radius:20px; cursor:pointer;
+      border:1.5px solid var(--navy); background:#fff; color:var(--navy);
+      transition:all .15s;
+    }
+    .mob-all-btn.active{
+      background:var(--navy); color:#fff;
+    }
+  }
+
+  @media(max-width:380px){
+    table.cal{ font-size:9px; }
+    table.cal th, table.cal td{ padding:2px 0; }
+    .box{ width:16px; height:16px; }
+  }
+
+  /* ---------- Print ---------- */
+  @media print{
+    @page{ size:A4 portrait; margin:10mm; }
+    body{background:#fff;}
+    .toolbar,.hint,.toast,.no-print{display:none !important;}
+    .stage{padding:0;}
+    .paper{box-shadow:none; max-width:100%; width:100%; padding:0; border-radius:0;}
+    .doc-body{display:block; margin-top:10px;}
+    .summary{ gap:8px; margin-bottom:12px; break-inside:avoid; }
+    .stat{ padding:6px 9px; border-radius:8px; }
+    .stat-name{ font-size:10px; }
+    .stat-name::before{ width:7px; height:7px; margin-right:4px; }
+    .stat-count{ font-size:9px; }
+    .stat-count b{ font-size:12px; }
+    .bar{ height:6px; margin:5px 0 3px; }
+    .stat-pct{ font-size:8.5px; }
+    .cols{ display:block; }
+    .cols::after{ content:""; display:block; clear:both; }
+    table.cal{ float:left; width:51%; margin:0; font-size:9px; }
+    table.cal th, table.cal td{ padding:1.5px 2px; }
+    table.cal thead th{ padding:3px 2px; font-size:9px; }
+    .box{ width:12px; height:12px; border-width:1.3px; }
+    .photo-btn{display:none !important;}
+    .check-wrap{min-height:auto;}
+    .all-btn{display:none;}
+    .note-block{ display:block; margin-left:54%; }
+    .note-head{font-size:10px; padding:4px 8px; break-after:avoid;}
+    .note-area{display:none !important;}
+    .note-print{
+      display:block !important; white-space:pre-wrap; word-break:break-word;
+      font-size:10px; line-height:1.55; padding:6px 8px; color:var(--ink);
+      border:1px solid #c9c7c1; border-top:none; min-height:44px;
+    }
+    .note-sec{display:block; break-inside:auto; margin-bottom:8px;}
+
+    /* 메모 아래에 붙어 있는 작성 화면용 사진 목록은 인쇄하지 않음 */
+    .note-block .media-sec{display:none !important;}
+
+    /* 사진은 별도 인쇄 전용 페이지에서 카테고리별 4열×4행 썸네일 시트로 압축 출력 */
+    .print-media-page{
+      display:block !important; clear:both; break-before:page; page-break-before:always;
+      margin-top:0; padding-top:0;
+    }
+    .print-media-page.media-empty-all{display:none !important;}
+    .print-media-head{
+      display:flex; align-items:flex-end; justify-content:space-between; gap:12px;
+      padding-bottom:8px; margin-bottom:8px; border-bottom:3px solid var(--navy);
+    }
+    .print-media-title{font-size:20px; font-weight:800; color:#1c2333;}
+    .print-media-sub{font-size:10px; color:#8a8478; font-weight:600;}
+    .print-media-category{margin:0;}
+    .print-media-category.media-empty-cat{display:none !important;}
+    .print-photo-sheet{
+      break-after:page; page-break-after:always;
+      break-inside:avoid; page-break-inside:avoid;
+      margin:0; padding:0;
+    }
+    .print-photo-sheet.is-final-sheet{break-after:auto; page-break-after:auto;}
+    .print-media-cat-head{
+      background:var(--sage); color:#fff; font-weight:800; font-size:11px;
+      padding:5px 9px; border:1px solid var(--sage-deep); border-left:4px solid var(--sage-deep);
+      margin:0 0 5px;
+    }
+    .print-photo-grid{
+      display:grid; grid-template-columns:repeat(4, 1fr);
+      grid-template-rows:repeat(4, 45mm);
+      gap:4px;
+    }
+    .print-photo-card{
+      border:1px solid #d8d2c5; border-radius:4px; background:#fff;
+      overflow:hidden; break-inside:avoid; page-break-inside:avoid;
+      height:45mm; min-height:0;
+    }
+    .print-photo-caption{
+      display:flex; align-items:center; justify-content:space-between; gap:4px;
+      font-size:8px; line-height:1.15; font-weight:800; color:#4a5168;
+      padding:2px 4px; background:#f6f5f1; border-bottom:1px solid #e0dbcf;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .print-photo-caption span{font-weight:700; color:#9a9485;}
+    .print-photo-card img{
+      width:100%; height:39mm; object-fit:contain; display:block; background:#fff;
+    }
+    .print-media-page .media-empty{display:none;}
+    .print-media-page .media-sec,
+    .print-media-page .date-media-group,
+    .print-media-page .date-media-items,
+    .print-media-page .media-card{all:unset;}
+    .media-del{display:none !important;}
+    .doc-title{font-size:21px;}
+  }
+
+
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="group">
+    <select id="yearSel" aria-label="연도"></select>
+    <select id="monthSel" aria-label="월"></select>
+  </div>
+  <div class="group">
+    <select id="loadSel" title="저장된 보고서 불러오기"><option value="">저장된 보고서 불러오기</option></select>
+  </div>
+  <div class="spacer"></div>
+  <div class="group">
+    <button class="btn ghost" id="clearBtn">초기화</button>
+    <button class="btn ghost" id="exportBtn">백업 내보내기</button>
+    <button class="btn ghost" id="importBtn">가져오기</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <input type="file" id="dateMediaFile" accept="image/*" multiple style="display:none">
+    <button class="btn primary" id="saveBtn">저장</button>
+    <button class="btn gold" id="printBtn">🖨 인쇄</button>
+  </div>
+</div>
+<div class="hint">연·월을 고르면 날짜가 자동으로 생성돼요. 표의 칸을 눌러 인증을 표시하고, 각 날짜·항목 칸의 카메라 버튼으로 사진/이미지를 날짜별로 추가할 수 있어요. 사진은 IndexedDB에 저장되며, 백업 내보내기/가져오기로 PC와 핸드폰 사이에서 이어서 작성할 수 있습니다.</div>
+
+<div class="stage">
+  <div class="paper" id="paper">
+    <div class="doc-head">
+      <div class="doc-title" id="docTitle">한달보고서</div>
+      <input class="brand no-edit-print" id="brandInput" value="새벽달과 달마고치" aria-label="작성자/채널명">
+    </div>
+
+    <div class="doc-body">
+      <!-- 요약 차트 -->
+      <div class="summary" id="summary"></div>
+
+      <div class="cols">
+        <!-- 왼쪽: 날짜별 인증 (세로 표) -->
+
+        <!-- 모바일 전용 전체선택 버튼 행 -->
+        <div class="mob-allbtns">
+          <span class="mob-alllabel">전체선택</span>
+          <button class="mob-all-btn" data-cat="book">영어책</button>
+          <button class="mob-all-btn" data-cat="video">영상</button>
+          <button class="mob-all-btn" data-cat="talk">마주이야기</button>
+        </div>
+
+        <table class="cal" id="calTable">
+          <thead>
+            <tr>
+              <th style="width:16%">주차</th>
+              <th style="width:10%">요일</th>
+              <th style="width:16%">날짜</th>
+              <th><div class="th-cat"><span>영어책</span><button class="all-btn" data-cat="book">전체</button></div></th>
+              <th><div class="th-cat"><span>영상</span><button class="all-btn" data-cat="video">전체</button></div></th>
+              <th><div class="th-cat"><span>마주<br>이야기</span><button class="all-btn" data-cat="talk">전체</button></div></th>
+            </tr>
+          </thead>
+          <tbody id="calBody"></tbody>
+        </table>
+
+        <!-- 오른쪽: 관찰/고민 -->
+        <div class="note-block">
+        <div class="note-sec">
+          <div class="note-head">아이 반응관찰 및 고민 - 영어그림책</div>
+          <textarea class="note-area" id="note-book" data-n="book" placeholder="영어그림책에 대한 아이의 반응, 읽은 책, 고민 등을 적어주세요."></textarea>
+          <div class="note-print" data-np="book"></div>
+          <div class="media-sec" data-media-sec="book">
+            <div class="media-help">표의 날짜별 영어책 칸에서 추가한 사진이 날짜순으로 표시됩니다.</div>
+            <div class="media-gallery" data-media-gallery="book"></div>
+          </div>
+        </div>
+        <div class="note-sec">
+          <div class="note-head">아이 반응관찰 및 고민 - 영어영상</div>
+          <textarea class="note-area" id="note-video" data-n="video" placeholder="본 영상, 아이의 반응, 노출 시간 등을 적어주세요."></textarea>
+          <div class="note-print" data-np="video"></div>
+          <div class="media-sec" data-media-sec="video">
+            <div class="media-help">표의 날짜별 영상 칸에서 추가한 이미지가 날짜순으로 표시됩니다.</div>
+            <div class="media-gallery" data-media-gallery="video"></div>
+          </div>
+        </div>
+        <div class="note-sec">
+          <div class="note-head">아이 반응관찰 및 고민 - 마주이야기 외 그림, 글쓰기, 놀이</div>
+          <textarea class="note-area" id="note-play" data-n="play" placeholder="마주이야기, 그림, 글쓰기, 놀이 등 한 달간의 기록을 적어주세요."></textarea>
+          <div class="note-print" data-np="play"></div>
+          <div class="media-sec" data-media-sec="talk">
+            <div class="media-help">표의 날짜별 마주이야기 칸에서 추가한 사진이 날짜순으로 표시됩니다.</div>
+            <div class="media-gallery" data-media-gallery="talk"></div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 인쇄 전용: 사진만 카테고리별·날짜별로 따로 출력 -->
+    <div class="print-media-page media-empty-all" id="printMediaPage" aria-label="첨부 사진 인쇄 페이지">
+      <div class="print-media-head">
+        <div class="print-media-title">첨부 사진</div>
+        <div class="print-media-sub" id="printMediaMonth"></div>
+      </div>
+
+      <div class="print-media-category media-empty-cat" data-print-media-category="book">
+        <div class="print-photo-sheets" data-print-media-gallery="book"></div>
+      </div>
+
+      <div class="print-media-category media-empty-cat" data-print-media-category="video">
+        <div class="print-photo-sheets" data-print-media-gallery="video"></div>
+      </div>
+
+      <div class="print-media-category media-empty-cat" data-print-media-category="talk">
+        <div class="print-photo-sheets" data-print-media-gallery="talk"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DOW = ['일','월','화','수','목','금','토'];
+const pad = n => String(n).padStart(2,'0');
+const daysInMonth = (y,m) => new Date(y, m, 0).getDate();
+const dateKey = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+const reportKey = (y,m) => `momreport:${y}-${pad(m)}`;
+
+const DB_NAME = 'momreport-indexeddb';
+const DB_VERSION = 1;
+const REPORT_STORE = 'reports';
+const IMAGE_STORE = 'images';
+
+const now = new Date();
+let state = freshState(now.getFullYear(), now.getMonth()+1, '새벽달과 달마고치');
+let saveTimer = null;
+let pendingMediaTarget = null;
+let mediaRenderToken = 0;
+let dbPromise = null;
+let idbReady = false;
+
+function freshState(y,m,brand){
+  return {
+    year:y,
+    month:m,
+    brand:brand||'새벽달과 달마고치',
+    checks:{},
+    notes:{book:'',video:'',play:''},
+    // IndexedDB 방식에서는 여기에는 이미지 ID만 저장합니다.
+    mediaByDate:{},
+    // 이전 월 단위 이미지 버전 호환용. 여기에도 이미지 ID만 저장합니다.
+    media:{book:[],video:[],talk:[]},
+    storageVersion:2
+  };
+}
+
+/* ---------- IndexedDB ---------- */
+function openDB(){
+  if(dbPromise) return dbPromise;
+  dbPromise = new Promise(resolve=>{
+    if(!('indexedDB' in window)){ resolve(null); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(REPORT_STORE)){
+        db.createObjectStore(REPORT_STORE, {keyPath:'key'});
+      }
+      if(!db.objectStoreNames.contains(IMAGE_STORE)){
+        const store = db.createObjectStore(IMAGE_STORE, {keyPath:'id'});
+        store.createIndex('byDateCat', ['dateKey','cat'], {unique:false});
+      }
+    };
+    req.onsuccess = ()=>{ idbReady = true; resolve(req.result); };
+    req.onerror = ()=>{ console.warn('IndexedDB를 열 수 없어 localStorage로 대체합니다.', req.error); resolve(null); };
+    req.onblocked = ()=>{ console.warn('IndexedDB 업데이트가 차단되었습니다.'); };
+  });
+  return dbPromise;
+}
+
+async function idbRequest(storeName, mode, callback){
+  const db = await openDB();
+  if(!db) return null;
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(storeName, mode);
+    const store = tx.objectStore(storeName);
+    let request;
+    try{ request = callback(store); }
+    catch(err){ reject(err); return; }
+    if(request){
+      request.onsuccess = ()=>resolve(request.result);
+      request.onerror = ()=>reject(request.error);
+    }else{
+      tx.oncomplete = ()=>resolve(true);
+    }
+    tx.onerror = ()=>reject(tx.error);
+  });
+}
+
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function lsKeys(prefix){
+  const out=[];
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key && key.startsWith(prefix)) out.push(key);
+    }
+  }catch(e){}
+  return out;
+}
+
+const Store = {
+  mem:{},
+  async set(k,v){
+    const db = await openDB();
+    if(db){
+      await idbRequest(REPORT_STORE, 'readwrite', store=>store.put({key:k, value:v, updatedAt:new Date().toISOString()}));
+      return;
+    }
+    if(lsSet(k,v)) return;
+    this.mem[k]=v;
+  },
+  async get(k){
+    const db = await openDB();
+    if(db){
+      const rec = await idbRequest(REPORT_STORE, 'readonly', store=>store.get(k));
+      if(rec && typeof rec.value !== 'undefined') return rec.value;
+    }
+    const ls = lsGet(k);
+    if(ls!==null) return ls;
+    return this.mem[k]??null;
+  },
+  async list(prefix){
+    const set = new Set();
+    const db = await openDB();
+    if(db){
+      const recs = await idbRequest(REPORT_STORE, 'readonly', store=>store.getAll());
+      (recs||[]).forEach(r=>{ if(r.key && r.key.startsWith(prefix)) set.add(r.key); });
+    }
+    lsKeys(prefix).forEach(k=>set.add(k));
+    Object.keys(this.mem).forEach(k=>{ if(k.startsWith(prefix)) set.add(k); });
+    return Array.from(set);
+  },
+  async del(k){
+    const db = await openDB();
+    if(db){ await idbRequest(REPORT_STORE, 'readwrite', store=>store.delete(k)); }
+    lsDel(k); delete this.mem[k];
+  }
+};
+
+const ImageStore = {
+  mem:{},
+  async put(img){
+    const rec = Object.assign({type:'image/jpeg', addedAt:new Date().toISOString()}, img);
+    const db = await openDB();
+    if(db){
+      await idbRequest(IMAGE_STORE, 'readwrite', store=>store.put(rec));
+      return rec;
+    }
+    const key = `momreport-image:${rec.id}`;
+    if(lsSet(key, JSON.stringify(rec))) return rec;
+    this.mem[rec.id]=rec;
+    return rec;
+  },
+  async get(id){
+    if(!id) return null;
+    const db = await openDB();
+    if(db){
+      const rec = await idbRequest(IMAGE_STORE, 'readonly', store=>store.get(id));
+      if(rec) return rec;
+    }
+    const raw = lsGet(`momreport-image:${id}`);
+    if(raw){ try{ return JSON.parse(raw); }catch(e){} }
+    return this.mem[id]||null;
+  },
+  async getMany(ids){
+    const out=[];
+    for(const id of ids){
+      const rec = await this.get(id);
+      if(rec) out.push(rec);
+    }
+    return out;
+  },
+  async getAll(){
+    const byId = new Map();
+    const db = await openDB();
+    if(db){
+      const recs = await idbRequest(IMAGE_STORE, 'readonly', store=>store.getAll());
+      (recs||[]).forEach(r=>{ if(r.id) byId.set(r.id,r); });
+    }
+    for(const k of lsKeys('momreport-image:')){
+      const raw=lsGet(k);
+      if(raw){ try{ const r=JSON.parse(raw); if(r.id) byId.set(r.id,r); }catch(e){} }
+    }
+    Object.values(this.mem).forEach(r=>{ if(r.id) byId.set(r.id,r); });
+    return Array.from(byId.values());
+  },
+  async delete(id){
+    if(!id) return;
+    const db = await openDB();
+    if(db){ await idbRequest(IMAGE_STORE, 'readwrite', store=>store.delete(id)); }
+    lsDel(`momreport-image:${id}`);
+    delete this.mem[id];
+  }
+};
+
+/* ---------- Init selectors ---------- */
+function initSelectors(){
+  const yearSel=document.getElementById('yearSel');
+  const monthSel=document.getElementById('monthSel');
+  const cy=now.getFullYear();
+  yearSel.innerHTML=''; monthSel.innerHTML='';
+  for(let y=cy-2; y<=cy+3; y++){
+    const o=document.createElement('option'); o.value=y; o.textContent=y+'년'; yearSel.appendChild(o);
+  }
+  for(let m=1;m<=12;m++){
+    const o=document.createElement('option'); o.value=m; o.textContent=m+'월'; monthSel.appendChild(o);
+  }
+  yearSel.value=state.year; monthSel.value=state.month;
+  yearSel.onchange=()=>switchMonth(+yearSel.value, +monthSel.value);
+  monthSel.onchange=()=>switchMonth(+yearSel.value, +monthSel.value);
+}
+
+async function switchMonth(y,m){
+  await autoSave();
+  await loadMonth(y,m);
+}
+
+async function normalizeLoadedState(rawData, y, m){
+  const base = freshState(y,m,state.brand);
+  const d = rawData || {};
+  base.brand = d.brand || state.brand || base.brand;
+  base.checks = d.checks || {};
+  base.notes = Object.assign({book:'',video:'',play:''}, d.notes||{});
+  base.mediaByDate = {};
+  base.media = {book:[],video:[],talk:[]};
+
+  // 새 버전: mediaByDate는 이미지 ID 배열입니다.
+  // 이전 버전: mediaByDate 안에 base64 이미지 객체가 들어 있으면 IndexedDB로 자동 이관합니다.
+  if(d.mediaByDate && typeof d.mediaByDate === 'object'){
+    for(const key of Object.keys(d.mediaByDate)){
+      const dayBlock = d.mediaByDate[key] || {};
+      for(const cat of ['book','video','talk']){
+        const arr = Array.isArray(dayBlock[cat]) ? dayBlock[cat] : [];
+        for(const item of arr){
+          const id = await normalizeImageRef(item, key, cat);
+          if(id) ensureDateMedia(key,cat,base).push(id);
+        }
+      }
+    }
+  }
+
+  // 월 단위 이미지 버전 호환. 날짜 미지정 그룹으로 보여줍니다.
+  if(d.media && typeof d.media === 'object'){
+    for(const cat of ['book','video','talk']){
+      const arr = Array.isArray(d.media[cat]) ? d.media[cat] : [];
+      for(const item of arr){
+        const id = await normalizeImageRef(item, '', cat);
+        if(id) base.media[cat].push(id);
+      }
+    }
+  }
+
+  return base;
+}
+
+async function normalizeImageRef(item, key, cat){
+  if(!item) return null;
+  if(typeof item === 'string') return item;
+  if(typeof item === 'object'){
+    const id = item.id || makeId();
+    if(item.src){
+      await ImageStore.put({
+        id,
+        name:item.name || '첨부 이미지',
+        src:item.src,
+        dateKey:key,
+        cat,
+        type:item.type || 'image/jpeg',
+        addedAt:item.addedAt || new Date().toISOString()
+      });
+      return id;
+    }
+    if(item.imageId) return item.imageId;
+  }
+  return null;
+}
+
+async function loadMonth(y,m){
+  const raw=await Store.get(reportKey(y,m));
+  if(raw){
+    try{
+      const d=JSON.parse(raw);
+      state = await normalizeLoadedState(d, y, m);
+      // 이전 버전 데이터를 열었을 때, 자동으로 IndexedDB 참조 구조로 다시 저장합니다.
+      await Store.set(reportKey(y,m), JSON.stringify(state));
+    }catch(e){
+      console.warn(e);
+      state=freshState(y,m,state.brand);
+    }
+  } else {
+    state=freshState(y,m,state.brand);
+  }
+  document.getElementById('yearSel').value=y;
+  document.getElementById('monthSel').value=m;
+  render();
+}
+
+/* ---------- Render ---------- */
+function buildWeeks(y,m){
+  const N=daysInMonth(y,m); const rows=[]; let week=1;
+  for(let d=1; d<=N; d++){
+    const dow=new Date(y,m-1,d).getDay();
+    if(d>1 && dow===0) week++;
+    rows.push({d,dow,week});
+  }
+  return rows;
+}
+
+function render(){
+  document.getElementById('docTitle').innerHTML =
+    `한달보고서 <small>${state.year}년 ${state.month}월</small>`;
+  document.getElementById('brandInput').value = state.brand;
+
+  const rows=buildWeeks(state.year, state.month);
+  const wkCount={}; rows.forEach(r=>wkCount[r.week]=(wkCount[r.week]||0)+1);
+
+  let html=''; let lastWk=null;
+  for(const r of rows){
+    const key=dateKey(state.year,state.month,r.d);
+    const c=state.checks[key]||{};
+    const we=(r.dow===0||r.dow===6)?'weekend':'';
+    html+='<tr>';
+    if(r.week!==lastWk){ html+=`<td class="wk" rowspan="${wkCount[r.week]}">week${r.week}</td>`; lastWk=r.week; }
+    html+=`<td class="dow ${we}">${DOW[r.dow]}</td>`;
+    html+=`<td class="date">${state.month}/${r.d}</td>`;
+    for(const cat of ['book','video','talk']){
+      const count=countDateMedia(key,cat);
+      const countHtml=count?`<span class="photo-count">${count}</span>`:'';
+      html+=`<td class="cell-check tap" data-k="${key}" data-c="${cat}">
+        <div class="check-wrap">
+          <span class="box ${c[cat]?'on':''}"></span>
+          <button type="button" class="photo-btn ${count?'has-media':''}" data-media-add="${cat}" data-k="${key}" title="${formatDateLabel(key)} ${catLabel(cat)} 이미지 추가">📷${countHtml}</button>
+        </div>
+      </td>`;
+    }
+    html+='</tr>';
+  }
+  document.getElementById('calBody').innerHTML=html;
+
+  for(const n of ['book','video','play']){
+    const t=document.querySelector(`[data-n="${n}"]`);
+    t.value=state.notes[n]||''; autosize(t);
+  }
+  syncNotePrint();
+  updateAllBtns();
+  updateSummary();
+  renderMedia();
+}
+
+function updateSummary(){
+  const rows=buildWeeks(state.year, state.month);
+  const total=rows.length;
+  const cats=[['book','영어책','var(--navy)'],['video','영상','var(--sage)'],['talk','마주이야기','#c2861f']];
+  let html='';
+  for(const [cat,label,color] of cats){
+    let cnt=0;
+    rows.forEach(r=>{ const c=state.checks[dateKey(state.year,state.month,r.d)]; if(c&&c[cat]) cnt++; });
+    const pct = total ? Math.round(cnt/total*100) : 0;
+    html+=`<div class="stat" style="--c:${color}">
+      <div class="stat-top"><span class="stat-name">${label}</span>
+        <span class="stat-count"><b>${cnt}</b>일 / ${total}일</span></div>
+      <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="stat-pct">${pct}%</div>
+    </div>`;
+  }
+  document.getElementById('summary').innerHTML=html;
+}
+
+function autosize(t){ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; }
+
+function syncNotePrint(){
+  for(const n of ['book','video','play']){
+    const d=document.querySelector(`[data-np="${n}"]`);
+    if(d) d.textContent = state.notes[n]||'';
+  }
+}
+
+function ensureDateMedia(key,cat,st=state){
+  st.mediaByDate = st.mediaByDate || {};
+  st.mediaByDate[key] = st.mediaByDate[key] || {book:[],video:[],talk:[]};
+  st.mediaByDate[key][cat] = st.mediaByDate[key][cat] || [];
+  return st.mediaByDate[key][cat];
+}
+
+function getDateMediaItems(key,cat){
+  return (((state.mediaByDate||{})[key]||{})[cat]) || [];
+}
+
+function countDateMedia(key,cat){ return getDateMediaItems(key,cat).length; }
+
+function cleanupDateMedia(key){
+  const block=(state.mediaByDate||{})[key];
+  if(!block) return;
+  for(const cat of ['book','video','talk']){
+    if(Array.isArray(block[cat]) && block[cat].length>0) return;
+  }
+  delete state.mediaByDate[key];
+}
+
+function catLabel(cat){ return ({book:'영어책',video:'영상',talk:'마주이야기'}[cat]||cat); }
+function formatDateLabel(key){
+  if(!key) return '날짜 미지정';
+  const parts=key.split('-');
+  return `${+parts[1]}/${+parts[2]}`;
+}
+
+async function renderMedia(){
+  const token=++mediaRenderToken;
+  const rows=buildWeeks(state.year, state.month);
+  const cats=['book','video','talk'];
+  const printPage=document.getElementById('printMediaPage');
+  const printMonth=document.getElementById('printMediaMonth');
+  if(printMonth) printMonth.textContent=`${state.year}년 ${state.month}월`;
+
+  const catData={};
+  let totalMediaCount=0;
+
+  for(const cat of cats){
+    const screenGalleries=Array.from(document.querySelectorAll(`.note-block [data-media-gallery="${cat}"]`));
+    const printGalleries=Array.from(document.querySelectorAll(`[data-print-media-gallery="${cat}"]`));
+    [...screenGalleries, ...printGalleries].forEach(g=>{
+      g.innerHTML='<div class="media-empty">이미지를 불러오는 중입니다</div>';
+    });
+
+    const groups=[];
+    for(const r of rows){
+      const key=dateKey(state.year,state.month,r.d);
+      const ids=getDateMediaItems(key,cat);
+      if(ids.length){
+        const items=await ImageStore.getMany(ids);
+        if(token!==mediaRenderToken) return;
+        if(items.length){ groups.push({key, label:formatDateLabel(key), items}); }
+      }
+    }
+
+    const legacyIds=(state.media&&state.media[cat])||[];
+    if(legacyIds.length){
+      const items=await ImageStore.getMany(legacyIds);
+      if(token!==mediaRenderToken) return;
+      if(items.length){ groups.push({key:'', label:'날짜 미지정', items}); }
+    }
+
+    const flat=[];
+    groups.forEach(group=>{
+      group.items.forEach((item,idx)=>{
+        flat.push({
+          ...item,
+          dateKey:group.key,
+          dateLabel:group.label,
+          itemIndex:idx+1,
+          groupCount:group.items.length
+        });
+      });
+    });
+
+    catData[cat]={groups, flat, screenGalleries, printGalleries};
+    totalMediaCount += flat.length;
+  }
+
+  if(token!==mediaRenderToken) return;
+
+  const nonEmptyCats=cats.filter(cat=>catData[cat].flat.length>0);
+  const lastNonEmptyCat=nonEmptyCats[nonEmptyCats.length-1] || null;
+
+  for(const cat of cats){
+    const {groups, flat, screenGalleries, printGalleries}=catData[cat];
+    const screenHtml = flat.length===0
+      ? '<div class="media-empty">아직 추가된 이미지가 없어요</div>'
+      : `<div class="screen-photo-grid">
+          ${flat.map(it=>`<div class="screen-photo-card">
+            <img src="${escapeAttr(it.src)}" alt="${escapeAttr(it.name||'첨부 이미지')}">
+            <div class="screen-photo-caption"><strong>${escapeHtml(it.dateLabel)}</strong>${it.groupCount>1?`<span>${it.itemIndex}/${it.groupCount}</span>`:''}</div>
+            <button type="button" class="media-del no-print" data-media-del="${cat}" data-media-date="${escapeAttr(it.dateKey||'')}" data-media-id="${escapeAttr(it.id)}" aria-label="이미지 삭제">×</button>
+          </div>`).join('')}
+        </div>`;
+    screenGalleries.forEach(g=>{ g.innerHTML=screenHtml; });
+
+    const categoryEls=Array.from(document.querySelectorAll(`[data-print-media-category="${cat}"]`));
+    categoryEls.forEach(el=>el.classList.toggle('media-empty-cat', flat.length===0));
+
+    const chunks=[];
+    for(let i=0;i<flat.length;i+=16){ chunks.push(flat.slice(i,i+16)); }
+    const printHtml = chunks.length===0
+      ? '<div class="media-empty">아직 추가된 이미지가 없어요</div>'
+      : chunks.map((chunk,idx)=>{
+        const isFinalSheet = cat===lastNonEmptyCat && idx===chunks.length-1;
+        const pageLabel = chunks.length>1 ? ` ${idx+1}/${chunks.length}` : '';
+        return `<div class="print-photo-sheet ${isFinalSheet?'is-final-sheet':''}">
+          <div class="print-media-cat-head">${catLabel(cat)} 날짜별 이미지${pageLabel}</div>
+          <div class="print-photo-grid">
+            ${chunk.map(it=>`<div class="print-photo-card">
+              <div class="print-photo-caption"><strong>${escapeHtml(it.dateLabel)}</strong>${it.groupCount>1?`<span>${it.itemIndex}/${it.groupCount}</span>`:''}</div>
+              <img src="${escapeAttr(it.src)}" alt="${escapeAttr(it.name||'첨부 이미지')}">
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    printGalleries.forEach(g=>{ g.innerHTML=printHtml; });
+  }
+
+  if(printPage){
+    printPage.classList.toggle('media-empty-all', totalMediaCount===0);
+  }
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>'"]/g, ch=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'
+  }[ch]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+function makeId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'img-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+}
+
+function fileToCompressedDataURL(file, maxSize=1280, quality=0.78){
+  return new Promise((resolve,reject)=>{
+    if(!file || !file.type.startsWith('image/')){
+      reject(new Error('이미지 파일이 아닙니다.')); return;
+    }
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width, h=img.height;
+        const scale=Math.min(1, maxSize/Math.max(w,h));
+        w=Math.round(w*scale); h=Math.round(h*scale);
+        const canvas=document.createElement('canvas');
+        canvas.width=w; canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror=()=>reject(new Error('이미지를 읽을 수 없습니다.'));
+      img.src=reader.result;
+    };
+    reader.onerror=()=>reject(new Error('파일을 읽을 수 없습니다.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateAllBtns(){
+  const rows=buildWeeks(state.year, state.month);
+  document.querySelectorAll('.all-btn').forEach(btn=>{
+    const cat=btn.dataset.cat;
+    const allOn = rows.length>0 && rows.every(r=>{
+      const c=state.checks[dateKey(state.year,state.month,r.d)]; return c && c[cat];
+    });
+    btn.classList.toggle('active', allOn);
+  });
+  document.querySelectorAll('.mob-all-btn').forEach(btn=>{
+    const cat=btn.dataset.cat;
+    const allOn = rows.length>0 && rows.every(r=>{
+      const c=state.checks[dateKey(state.year,state.month,r.d)]; return c && c[cat];
+    });
+    btn.classList.toggle('active', allOn);
+  });
+}
+
+function collectStateImageIds(st=state){
+  const ids=[];
+  if(st.mediaByDate){
+    for(const key of Object.keys(st.mediaByDate)){
+      const block=st.mediaByDate[key]||{};
+      for(const cat of ['book','video','talk']){
+        if(Array.isArray(block[cat])) ids.push(...block[cat]);
+      }
+    }
+  }
+  if(st.media){
+    for(const cat of ['book','video','talk']){
+      if(Array.isArray(st.media[cat])) ids.push(...st.media[cat]);
+    }
+  }
+  return Array.from(new Set(ids));
+}
+
+function removeImageIdFromState(cat,key,id){
+  if(key){
+    const list=getDateMediaItems(key,cat);
+    const idx=list.indexOf(id);
+    if(idx>=0) list.splice(idx,1);
+    cleanupDateMedia(key);
+  }else if(state.media && Array.isArray(state.media[cat])){
+    const idx=state.media[cat].indexOf(id);
+    if(idx>=0) state.media[cat].splice(idx,1);
+  }
+}
+
+/* ---------- Interactions ---------- */
+document.getElementById('calTable').addEventListener('click', e=>{
+  const mediaAddBtn=e.target.closest('[data-media-add]');
+  if(mediaAddBtn){
+    e.stopPropagation();
+    pendingMediaTarget={key:mediaAddBtn.dataset.k, cat:mediaAddBtn.dataset.mediaAdd};
+    const input=document.getElementById('dateMediaFile');
+    input.value='';
+    input.click();
+    return;
+  }
+  const allBtn=e.target.closest('.all-btn');
+  if(allBtn){
+    const cat=allBtn.dataset.cat;
+    const turnOn=!allBtn.classList.contains('active');
+    buildWeeks(state.year, state.month).forEach(r=>{
+      const key=dateKey(state.year,state.month,r.d);
+      state.checks[key]=state.checks[key]||{};
+      state.checks[key][cat]=turnOn;
+    });
+    render(); scheduleSave(); return;
+  }
+  const td=e.target.closest('td.tap'); if(!td) return;
+  const key=td.dataset.k, cat=td.dataset.c;
+  state.checks[key]=state.checks[key]||{};
+  state.checks[key][cat]=!state.checks[key][cat];
+  td.querySelector('.box').classList.toggle('on', state.checks[key][cat]);
+  updateAllBtns(); updateSummary(); scheduleSave();
+});
+
+document.querySelectorAll('.mob-all-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const cat=btn.dataset.cat;
+    const turnOn=!btn.classList.contains('active');
+    buildWeeks(state.year, state.month).forEach(r=>{
+      const key=dateKey(state.year,state.month,r.d);
+      state.checks[key]=state.checks[key]||{};
+      state.checks[key][cat]=turnOn;
+    });
+    render(); scheduleSave();
+  });
+});
+
+document.querySelectorAll('.note-area').forEach(t=>{
+  t.addEventListener('input', ()=>{
+    state.notes[t.dataset.n]=t.value; autosize(t); syncNotePrint(); scheduleSave();
+  });
+});
+
+document.getElementById('brandInput').addEventListener('input', e=>{
+  state.brand=e.target.value; scheduleSave();
+});
+
+document.getElementById('dateMediaFile').addEventListener('change', async e=>{
+  const input=e.target;
+  const target=pendingMediaTarget;
+  if(!target){ input.value=''; return; }
+
+  const files=Array.from(input.files||[]).filter(f=>f.type.startsWith('image/'));
+  if(files.length===0){ input.value=''; pendingMediaTarget=null; return; }
+
+  const list=ensureDateMedia(target.key,target.cat);
+  let added=0;
+  toast('이미지를 압축해서 저장하는 중입니다');
+  for(const file of files){
+    try{
+      const src=await fileToCompressedDataURL(file);
+      const id=makeId();
+      await ImageStore.put({id, name:file.name, src, dateKey:target.key, cat:target.cat, addedAt:new Date().toISOString()});
+      list.push(id);
+      added++;
+    }catch(err){ console.warn(err); }
+  }
+
+  input.value='';
+  pendingMediaTarget=null;
+  render(); scheduleSave();
+  toast(`${formatDateLabel(target.key)} ${catLabel(target.cat)}에 이미지 ${added}개를 추가했어요`);
+});
+
+document.querySelector('.note-block').addEventListener('click', async e=>{
+  const btn=e.target.closest('[data-media-del]');
+  if(!btn) return;
+  const cat=btn.dataset.mediaDel;
+  const key=btn.dataset.mediaDate;
+  const id=btn.dataset.mediaId;
+  removeImageIdFromState(cat,key,id);
+  await ImageStore.delete(id);
+  render(); scheduleSave(); toast('이미지를 삭제했어요');
+});
+
+/* ---------- Save / Load list ---------- */
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(autoSave, 500); }
+
+async function autoSave(){
+  state.storageVersion=2;
+  await Store.set(reportKey(state.year,state.month), JSON.stringify(state));
+  await refreshLoadList();
+}
+
+document.getElementById('saveBtn').onclick=async()=>{
+  await autoSave(); toast(`${state.year}년 ${state.month}월 보고서를 저장했어요`);
+};
+
+async function refreshLoadList(){
+  const keys=await Store.list('momreport:');
+  const sel=document.getElementById('loadSel');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">저장된 보고서 불러오기</option>';
+  keys.sort().reverse().forEach(k=>{
+    const ym=k.replace('momreport:','').split('-');
+    const o=document.createElement('option');
+    o.value=k; o.textContent=`${+ym[0]}년 ${+ym[1]}월`;
+    sel.appendChild(o);
+  });
+  sel.value=cur;
+}
+
+document.getElementById('loadSel').onchange=async e=>{
+  if(!e.target.value) return;
+  await autoSave();
+  const ym=e.target.value.replace('momreport:','').split('-');
+  await loadMonth(+ym[0], +ym[1]);
+  e.target.value='';
+  toast('불러왔어요');
+};
+
+document.getElementById('clearBtn').onclick=async()=>{
+  if(!confirm(`${state.year}년 ${state.month}월의 인증·기록·이미지를 모두 비울까요?`)) return;
+  const ids=collectStateImageIds(state);
+  for(const id of ids){ await ImageStore.delete(id); }
+  const brand=state.brand;
+  state=freshState(state.year,state.month,brand);
+  render(); scheduleSave(); toast('초기화했어요');
+};
+
+/* ---------- Backup: PC ↔ Phone 이동용 ---------- */
+document.getElementById('exportBtn').onclick=async()=>{
+  await autoSave();
+  const keys=await Store.list('momreport:');
+  const reports={};
+  for(const k of keys){ reports[k]=await Store.get(k); }
+  const images=await ImageStore.getAll();
+  const payload={
+    type:'momreport-backup-indexeddb',
+    version:2,
+    exportedAt:new Date().toISOString(),
+    reports,
+    images
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=`한달보고서_백업_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}.json`;
+  a.click(); URL.revokeObjectURL(url); toast('사진 포함 백업 파일을 내려받았어요');
+};
+
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(Array.isArray(data.images)){
+        for(const img of data.images){ if(img && img.id && img.src) await ImageStore.put(img); }
+      }
+      const reports=data.reports||data;
+      for(const k in reports){
+        if(k.startsWith('momreport:')){
+          const value = typeof reports[k] === 'string' ? reports[k] : JSON.stringify(reports[k]);
+          await Store.set(k, value);
+        }
+      }
+      await refreshLoadList();
+      await loadMonth(state.year, state.month);
+      toast('사진 포함 백업을 가져왔어요');
+    }catch(err){ console.warn(err); toast('파일을 읽을 수 없어요'); }
+  };
+  reader.readAsText(f); e.target.value='';
+};
+
+document.getElementById('printBtn').onclick=async()=>{
+  await autoSave();
+  await renderMedia();
+  const prevTitle=document.title;
+  document.title=`한달보고서_${state.year}년${pad(state.month)}월`;
+  const restore=()=>{ document.title=prevTitle; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  setTimeout(()=>{ document.title=prevTitle; }, 1500);
+  window.print();
+};
+
+/* ---------- Toast ---------- */
+let toastTimer=null;
+function toast(msg){
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+/* ---------- Start ---------- */
+(async function(){
+  await openDB();
+  initSelectors();
+  await refreshLoadList();
+  await loadMonth(state.year, state.month);
+  const hint=document.querySelector('.hint');
+  if(hint){
+    const storageText = idbReady ? '사진은 IndexedDB에 저장되고, 백업 내보내기를 하면 사진까지 함께 저장됩니다.' : 'IndexedDB를 사용할 수 없어 임시 저장 방식으로 동작합니다. 가능하면 일반 브라우저 모드에서 사용해주세요.';
+    hint.textContent = hint.textContent + ' ' + storageText;
+  }
+})();
+
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
