@@ -1,4 +1,4 @@
-const CACHE_NAME = 'momreport-v1';
+const CACHE_NAME = 'momreport-v3-monday-start';
 const APP_FILES = [
   './',
   './index.html',

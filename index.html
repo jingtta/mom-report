@@ -833,7 +833,8 @@ function buildWeeks(y,m){
   const N=daysInMonth(y,m); const rows=[]; let week=1;
   for(let d=1; d<=N; d++){
     const dow=new Date(y,m-1,d).getDay();
-    if(d>1 && dow===0) week++;
+    // 주차 기준: 월요일 시작, 일요일 종료
+    if(d>1 && dow===1) week++;
     rows.push({d,dow,week});
   }
   return rows;
